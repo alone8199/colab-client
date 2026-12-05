@@ -85,6 +85,8 @@ Global options (before the subcommand):
 | `logout` | Clear credentials and runtime state |
 | `proxy` | Print detected proxy |
 | `version` | Print version |
+| `update` | Upgrade colab-client via pip |
+| `pay` | Open Colab subscription page |
 | `quota` | Compute balance and hardware eligibility |
 | `usage` | Usage summary incl. free CCU quota |
 
@@ -118,6 +120,8 @@ Global options (before the subcommand):
 | `exec -f script.py` | Execute a local file |
 | `exec` (stdin) | Read code from stdin |
 | `repl` | Piped REPL (reads stdin) |
+| `run SCRIPT [ARGS...] [--gpu T4] [--keep]` | One-shot: allocate, run script, release |
+| `ssh COMMAND...` | One-shot shell command on runtime |
 
 ### Files & shell
 

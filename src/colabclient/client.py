@@ -52,16 +52,17 @@ class ColabClient:
         *,
         high_mem: bool = False,
     ) -> dict:
-        info = self.tunnel.assign(accelerator, variant, high_mem=high_mem)
-        self._runtime_info = info
-        self.config.save_state({
-            **self.config.load_state(),
-            **info,
-            "session_id": self.history.session,
-            "session_started_at": info.get("started_at") or self.config.load_state().get("session_started_at"),
-        })
-        self.history.session_started(info.get("endpoint", ""), accelerator)
-        return info
+        resp = self.tunnel.assign(accelerator, variant, high_mem=high_mem)
+        proxy_info = resp.get("runtimeProxyInfo", resp) if isinstance(resp, dict) else resp
+        if not isinstance(proxy_info, dict) or "token" not in proxy_info:
+            raise RuntimeError(f"Unexpected assign response: {str(resp)[:300]}")
+        self._runtime_info = proxy_info
+        state = {**self.config.load_state(), **resp, "runtimeProxyInfo": proxy_info,
+                 "session_id": self.history.session,
+                 "session_started_at": resp.get("started_at") or self.config.load_state().get("session_started_at")}
+        self.config.save_state(state)
+        self.history.session_started(resp.get("endpoint", ""), accelerator)
+        return resp
 
     def release(self, endpoint: Optional[str] = None) -> dict:
         result = self.tunnel.release(endpoint)

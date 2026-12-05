@@ -29,6 +29,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("logout", help="Clear stored credentials")
     sub.add_parser("proxy", help="Show auto-detected proxy")
     sub.add_parser("version", help="Show version")
+    sub.add_parser("update", help="Upgrade colab-client via pip")
+    sub.add_parser("pay", help="Open Colab subscription page")
     sub.add_parser("usage", help="Show compute usage and balance")
     sub.add_parser("quota", help="Show compute balance and hardware eligibility")
 
@@ -60,6 +62,16 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--save", help="Save stdout to a local file")
     r = sub.add_parser("repl", help="Interactive/piped Python REPL")
     r.add_argument("--session", help="Use a named Jupyter session")
+
+    rr = sub.add_parser("run", help="One-shot: allocate runtime, run script, release")
+    rr.add_argument("script", help="Local Python script to run")
+    rr.add_argument("args", nargs=argparse.REMAINDER, help="Arguments forwarded to the script")
+    rr.add_argument("--gpu", default="T4", help="Accelerator (default: T4)")
+    rr.add_argument("--tpu", help="TPU type")
+    rr.add_argument("--keep", action="store_true", help="Keep runtime after execution")
+
+    ssh = sub.add_parser("ssh", help="Run a one-shot shell command on the runtime")
+    ssh.add_argument("command", nargs=argparse.REMAINDER)
 
     # files
     up = sub.add_parser("upload", help="Upload a local file to the runtime")
@@ -122,6 +134,16 @@ def main() -> None:
     if args.cmd == "version":
         from . import __version__
         print(__version__)
+        return
+    if args.cmd == "update":
+        import subprocess, sys
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "-U", "colab-client"])
+        return
+    if args.cmd == "pay":
+        import webbrowser
+        url = "https://colab.research.google.com/"
+        webbrowser.open(url)
+        print(url)
         return
     if args.cmd == "auth":
         cfg = Config(Path(args.home) if args.home else None)
@@ -195,6 +217,26 @@ def main() -> None:
         if args.save:
             Path(args.save).write_text(out, encoding="utf-8")
         print(out)
+    elif args.cmd == "run":
+        script = Path(args.script)
+        if not script.is_file():
+            raise SystemExit(f"Script not found: {script}")
+        code = script.read_text(encoding="utf-8")
+        if args.args:
+            import shlex
+            code = f"import sys\nsys.argv = {shlex.join([script.name] + args.args)!r}\n" + code
+        accelerator = args.tpu or args.gpu
+        variant = "TPU" if args.tpu else "GPU"
+        if accelerator.upper() == "NONE":
+            variant = "DEFAULT"
+        c.assign(accelerator, variant)
+        try:
+            print(c.execute_text(code))
+        finally:
+            if not args.keep:
+                c.release()
+    elif args.cmd == "ssh":
+        print(c.shell(" ".join(args.command)))
     elif args.cmd == "repl":
         code = sys.stdin.read()
         print(c.execute_text(code))
