@@ -31,6 +31,8 @@ The official [`google-colab-cli`](https://github.com/googlecolab/google-colab-cl
 pip install colab-client
 ```
 
+The CLI is available as `colab` (short), `colab-client` (explicit), or `colabclient` (legacy). This README uses `colab-client`; substitute `colab` if you prefer fewer keystrokes.
+
 From source:
 
 ```bash
