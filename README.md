@@ -31,7 +31,6 @@ The official [`google-colab-cli`](https://github.com/googlecolab/google-colab-cl
 pip install colab-client
 ```
 
-
 From source:
 
 ```bash
