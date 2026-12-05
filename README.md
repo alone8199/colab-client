@@ -31,7 +31,6 @@ The official [`google-colab-cli`](https://github.com/googlecolab/google-colab-cl
 pip install colab-client
 ```
 
-The CLI is available as `colab` (short), `colab-client` (explicit), or `colabclient` (legacy). This README uses `colab-client`; substitute `colab` if you prefer fewer keystrokes.
 
 From source:
 
@@ -46,18 +45,18 @@ Python 3.10+; network access to `*.google.com` / `*.googleapis.com` (direct or v
 ## Quick start
 
 ```bash
-colab-client auth                                   # sign in (browser)
-colab-client quota                                  # check hardware & balance
-colab-client assign --gpu T4                        # allocate a T4 GPU
-colab-client exec "import torch; print(torch.cuda.get_device_name(0))"
-colab-client status                                 # uptime / idle / last command
-colab-client release                                # free the runtime
+colab auth                                   # sign in (browser)
+colab quota                                  # check hardware & balance
+colab assign --gpu T4                        # allocate a T4 GPU
+colab exec "import torch; print(torch.cuda.get_device_name(0))"
+colab status                                 # uptime / idle / last command
+colab release                                # free the runtime
 ```
 
 Example:
 
 ```
-$ colab-client status
+$ colab status
 Active:      True
 Endpoint:    gpu-t4-s-usw1b0-1o5dp8ori4fyb
 Accelerator: T4
@@ -196,7 +195,7 @@ Explicit proxy: `ColabClient(Config("/custom/home"), proxy="http://127.0.0.1:789
   "mcpServers": {
     "colab": {
       "type": "stdio",
-      "command": "colab-client",
+      "command": "colab",
       "args": ["mcp"]
     }
   }
@@ -236,13 +235,13 @@ Keep these files private — they grant access to your Colab quota.
 
 ## Hardware eligibility
 
-Free accounts typically get **T4 GPU** and **V5E1 TPU**. **A100, H100, L4, G4, V6E1** need Colab Pro/Pro+ or pay-as-you-go. Run `colab-client quota` for your account's authoritative list. Compute is billed to your Colab CCU balance — always `release` when done.
+Free accounts typically get **T4 GPU** and **V5E1 TPU**. **A100, H100, L4, G4, V6E1** need Colab Pro/Pro+ or pay-as-you-go. Run `colab quota` for your account's authoritative list. Compute is billed to your Colab CCU balance — always `release` when done.
 
 ## Troubleshooting
 
-- **`Not authorized. Run colab-client auth first.`** → run `colab-client auth`.
-- **Connection timeouts** → `colab-client proxy` shows detection; pass `--proxy` explicitly if it picks a dead proxy.
-- **`No active runtime`** → run `colab-client assign --gpu T4`.
+- **`Not authorized. Run colab auth first.`** → run `colab auth`.
+- **Connection timeouts** → `colab proxy` shows detection; pass `--proxy` explicitly if it picks a dead proxy.
+- **`No active runtime`** → run `colab assign --gpu T4`.
 - **`ls /content` fails with "not found"** → fixed in 1.1; upgrade if you see this.
 - **Token expired** → refreshes automatically; re-run `auth` if refresh fails.
 - **Runtime idle timeout** → Colab reclaims idle VMs; re-allocate and re-upload. Checkpoint long jobs to `/content`.

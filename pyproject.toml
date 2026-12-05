@@ -32,8 +32,6 @@ test = ["pytest>=7"]
 
 [project.scripts]
 colab = "colabclient.cli:main"
-colab-client = "colabclient.cli:main"
-colabclient = "colabclient.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
