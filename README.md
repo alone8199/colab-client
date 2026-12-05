@@ -1,14 +1,14 @@
-# colabclient
+# colab-client
 
 > Headless Google Colab client — allocate GPU/TPU runtimes, execute Python, manage files, track session history, and drive Colab from an AI agent via MCP. **No Google Cloud project or billing setup required.**
 
-`colabclient` uses the same internal tunnel API as the official `colab` CLI, but works on **Windows, macOS and Linux**. Sign in once with your browser, then control Colab entirely from the terminal or through an MCP-compatible agent. Version 1.1 adds full session telemetry (uptime, idle time, last-command time), Jupyter session management, file operations, shell access, package installation and structured history export.
+`colab-client` uses the same internal tunnel API as the official `colab` CLI, but works on **Windows, macOS and Linux**. Sign in once with your browser, then control Colab entirely from the terminal or through an MCP-compatible agent. Version 1.1 adds full session telemetry (uptime, idle time, last-command time), Jupyter session management, file operations, shell access, package installation and structured history export.
 
 ## Why this exists
 
 Google's public [Colab API](https://developers.google.com/colab/api/reference/rest) and hosted MCP endpoint require a Google Cloud project with a quota project set. Free individual accounts get `HTTP 403: requires a quota project`.
 
-The official [`google-colab-cli`](https://github.com/googlecolab/google-colab-cli) avoids this via Colab's tunnel API at `colab.research.google.com/tun/m/*`, but is Linux/macOS only. `colabclient` brings that capability cross-platform and adds capabilities the original CLI does not expose as cleanly: automatic proxy discovery, session timing, history export and a 25-tool MCP server.
+The official [`google-colab-cli`](https://github.com/googlecolab/google-colab-cli) avoids this via Colab's tunnel API at `colab.research.google.com/tun/m/*`, but is Linux/macOS only. `colab-client` brings that capability cross-platform and adds capabilities the original CLI does not expose as cleanly: automatic proxy discovery, session timing, history export and a 25-tool MCP server.
 
 ## Features
 
@@ -28,14 +28,14 @@ The official [`google-colab-cli`](https://github.com/googlecolab/google-colab-cl
 ## Installation
 
 ```bash
-pip install colabclient
+pip install colab-client
 ```
 
 From source:
 
 ```bash
-git clone https://github.com/alone8199/colabclient.git
-cd colabclient
+git clone https://github.com/alone8199/colab-client.git
+cd colab-client
 pip install -e .
 ```
 
@@ -44,18 +44,18 @@ Python 3.10+; network access to `*.google.com` / `*.googleapis.com` (direct or v
 ## Quick start
 
 ```bash
-colabclient auth                                   # sign in (browser)
-colabclient quota                                  # check hardware & balance
-colabclient assign --gpu T4                        # allocate a T4 GPU
-colabclient exec "import torch; print(torch.cuda.get_device_name(0))"
-colabclient status                                 # uptime / idle / last command
-colabclient release                                # free the runtime
+colab-client auth                                   # sign in (browser)
+colab-client quota                                  # check hardware & balance
+colab-client assign --gpu T4                        # allocate a T4 GPU
+colab-client exec "import torch; print(torch.cuda.get_device_name(0))"
+colab-client status                                 # uptime / idle / last command
+colab-client release                                # free the runtime
 ```
 
 Example:
 
 ```
-$ colabclient status
+$ colab-client status
 Active:      True
 Endpoint:    gpu-t4-s-usw1b0-1o5dp8ori4fyb
 Accelerator: T4
@@ -194,7 +194,7 @@ Explicit proxy: `ColabClient(Config("/custom/home"), proxy="http://127.0.0.1:789
   "mcpServers": {
     "colab": {
       "type": "stdio",
-      "command": "colabclient",
+      "command": "colab-client",
       "args": ["mcp"]
     }
   }
@@ -228,19 +228,19 @@ Order: `HTTPS_PROXY`/`https_proxy`/`HTTP_PROXY`/`http_proxy`/`ALL_PROXY` → Win
 | `runtime.json` | platform config dir | Active runtime endpoint/proxy token |
 | `history/<session>.jsonl` | platform config dir | Append-only event log |
 
-Defaults: Windows `%APPDATA%\colabclient`, macOS `~/Library/Application Support/colabclient`, Linux `~/.config/colabclient`. Override with `COLABCLIENT_HOME` or `--home`.
+Defaults: Windows `%APPDATA%\colab-client`, macOS `~/Library/Application Support/colab-client`, Linux `~/.config/colab-client`. Override with `COLAB_CLIENT_HOME` or `--home`.
 
 Keep these files private — they grant access to your Colab quota.
 
 ## Hardware eligibility
 
-Free accounts typically get **T4 GPU** and **V5E1 TPU**. **A100, H100, L4, G4, V6E1** need Colab Pro/Pro+ or pay-as-you-go. Run `colabclient quota` for your account's authoritative list. Compute is billed to your Colab CCU balance — always `release` when done.
+Free accounts typically get **T4 GPU** and **V5E1 TPU**. **A100, H100, L4, G4, V6E1** need Colab Pro/Pro+ or pay-as-you-go. Run `colab-client quota` for your account's authoritative list. Compute is billed to your Colab CCU balance — always `release` when done.
 
 ## Troubleshooting
 
-- **`Not authorized. Run colabclient auth first.`** → run `colabclient auth`.
-- **Connection timeouts** → `colabclient proxy` shows detection; pass `--proxy` explicitly if it picks a dead proxy.
-- **`No active runtime`** → run `colabclient assign --gpu T4`.
+- **`Not authorized. Run colab-client auth first.`** → run `colab-client auth`.
+- **Connection timeouts** → `colab-client proxy` shows detection; pass `--proxy` explicitly if it picks a dead proxy.
+- **`No active runtime`** → run `colab-client assign --gpu T4`.
 - **`ls /content` fails with "not found"** → fixed in 1.1; upgrade if you see this.
 - **Token expired** → refreshes automatically; re-run `auth` if refresh fails.
 - **Runtime idle timeout** → Colab reclaims idle VMs; re-allocate and re-upload. Checkpoint long jobs to `/content`.
@@ -254,7 +254,7 @@ Free accounts typically get **T4 GPU** and **V5E1 TPU**. **A100, H100, L4, G4, V
 ## Project layout
 
 ```
-src/colabclient/
+src/colabclient/  # Python import name stays `colabclient`
 ├── __init__.py       exports / version
 ├── config.py         paths, OAuth config, proxy discovery
 ├── auth.py           OAuth login and refresh

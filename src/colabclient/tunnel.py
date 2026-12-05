@@ -38,7 +38,7 @@ class TunnelClient:
         self.session.headers.update({
             "Authorization": f"Bearer {creds.token}",
             "Accept": "application/json",
-            "X-Colab-Client-Agent": "colabclient",
+            "X-Colab-Client-Agent": "colab-client",
         })
         if self.proxy:
             self.session.proxies.update({"http": self.proxy, "https": self.proxy})

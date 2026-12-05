@@ -15,7 +15,7 @@ from .history import human_duration
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="colabclient",
+        prog="colab-client",
         description="Headless Google Colab client — runtimes, execution, files, history and MCP.",
     )
     p.add_argument("--proxy", help="Proxy URL (default: auto-detect)")

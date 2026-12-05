@@ -3,13 +3,13 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "colabclient"
+name = "colab-client"
 version = "1.1.0"
 description = "Headless Google Colab client: OAuth, GPU/TPU runtime management, code execution, file transfer and MCP server (no GCP project required)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "colabclient contributors" }]
+authors = [{ name = "colab-client contributors" }]
 keywords = ["colab", "google-colab", "gpu", "tpu", "headless", "mcp"]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -31,6 +31,7 @@ mcp = []
 test = ["pytest>=7"]
 
 [project.scripts]
+colab-client = "colabclient.cli:main"
 colabclient = "colabclient.cli:main"
 
 [tool.setuptools.packages.find]

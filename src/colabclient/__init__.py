@@ -1,4 +1,4 @@
-"""colabclient — headless Google Colab client."""
+"""colab-client — headless Google Colab client (import name: colabclient)."""
 
 __version__ = "1.1.0"
 

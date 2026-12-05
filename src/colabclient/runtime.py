@@ -38,7 +38,7 @@ def runtime_http(info: dict, path: str, *, method: str = "GET",
     token = info["token"]
     headers = {
         "Authorization": token,
-        "X-Colab-Client-Agent": "colabclient",
+        "X-Colab-Client-Agent": "colab-client",
         "X-Colab-Runtime-Proxy-Token": token,
     }
     url = info["url"].rstrip("/") + path
@@ -63,7 +63,7 @@ def _kernel_client(info: dict, session_id: Optional[str] = None) -> JupyterKerne
             "extra_params": {"colab-runtime-proxy-token": token},
         },
         "headers": {
-            "X-Colab-Client-Agent": "colabclient",
+            "X-Colab-Client-Agent": "colab-client",
             "X-Colab-Runtime-Proxy-Token": token,
         },
     }
@@ -151,7 +151,7 @@ def list_sessions(info: dict) -> list[dict]:
     return data if isinstance(data, list) else []
 
 
-def create_session(info: dict, name: str = "colabclient") -> dict:
+def create_session(info: dict, name: str = "colab-client") -> dict:
     return runtime_http(info, "/api/sessions", method="POST", payload={
         "path": name, "type": "notebook", "name": name, "kernel": {"name": "python3"},
     })

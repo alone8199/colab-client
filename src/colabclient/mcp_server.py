@@ -158,7 +158,7 @@ class MCPServer:
                 out = {"jsonrpc": "2.0", "id": mid, "result": {
                     "protocolVersion": "2024-11-05",
                     "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "colabclient", "version": "1.1.0"},
+                    "serverInfo": {"name": "colab-client", "version": "1.1.0"},
                 }}
             elif method == "tools/list":
                 out = {"jsonrpc": "2.0", "id": mid, "result": {"tools": TOOLS}}

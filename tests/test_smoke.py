@@ -42,7 +42,7 @@ def test_format_reply():
 
 
 def test_config_dir():
-    assert config_dir().name == "colabclient"
+    assert config_dir().name == "colab-client"
 
 
 def test_candidate_proxies_is_list():

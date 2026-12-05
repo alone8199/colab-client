@@ -13,7 +13,7 @@ from urllib.parse import urlparse
 
 import requests
 
-APP_NAME = "colabclient"
+APP_NAME = "colab-client"
 
 # Public OAuth client from googlecolab/google-colab-cli (Apache-2.0).
 # This is the same client ID used by `gcloud auth application-default login`.
@@ -45,7 +45,7 @@ XSSI_PREFIX = ")]}'\n"
 
 def config_dir() -> Path:
     """Platform-appropriate config directory."""
-    env = os.environ.get("COLABCLIENT_HOME")
+    env = os.environ.get("COLAB_CLIENT_HOME")
     if env:
         return Path(env).expanduser()
     system = platform.system()
