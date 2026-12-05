@@ -1,6 +1,6 @@
 """colabclient — headless Google Colab client."""
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 from .client import ColabClient
 from .config import Config, detect_proxy

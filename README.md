@@ -1,25 +1,29 @@
 # colabclient
 
-> Headless Google Colab client — allocate GPU/TPU runtimes, execute Python, transfer files, and drive Colab from an AI agent via MCP. **No Google Cloud project or billing required.**
+> Headless Google Colab client — allocate GPU/TPU runtimes, execute Python, manage files, track session history, and drive Colab from an AI agent via MCP. **No Google Cloud project or billing setup required.**
 
-`colabclient` talks to the same internal tunnel API that the official `colab` CLI uses. It works with a free Google account: sign in with your browser once, then allocate T4 GPUs or TPUs and run code entirely from the terminal or through an MCP-compatible agent.
+`colabclient` uses the same internal tunnel API as the official `colab` CLI, but works on **Windows, macOS and Linux**. Sign in once with your browser, then control Colab entirely from the terminal or through an MCP-compatible agent. Version 1.1 adds full session telemetry (uptime, idle time, last-command time), Jupyter session management, file operations, shell access, package installation and structured history export.
 
 ## Why this exists
 
-Google's public [Colab API](https://developers.google.com/colab/api/reference/rest) and hosted MCP endpoint require a Google Cloud project with a quota project set. Free individual accounts hit `HTTP 403: requires a quota project`.
+Google's public [Colab API](https://developers.google.com/colab/api/reference/rest) and hosted MCP endpoint require a Google Cloud project with a quota project set. Free individual accounts get `HTTP 403: requires a quota project`.
 
-The official [`google-colab-cli`](https://github.com/googlecolab/google-colab-cli) avoids this by using Colab's tunnel API at `colab.research.google.com/tun/m/*`. That CLI is Linux/macOS only. `colabclient` brings the same capability to **Windows, macOS and Linux**, adds file transfer, automatic proxy discovery, and a local MCP server.
+The official [`google-colab-cli`](https://github.com/googlecolab/google-colab-cli) avoids this via Colab's tunnel API at `colab.research.google.com/tun/m/*`, but is Linux/macOS only. `colabclient` brings that capability cross-platform and adds capabilities the original CLI does not expose as cleanly: automatic proxy discovery, session timing, history export and a 25-tool MCP server.
 
 ## Features
 
-- **OAuth sign-in** with the public Google Cloud SDK client (PKCE, no GCP project needed), automatic token refresh.
-- **Automatic proxy discovery** — reads environment variables, Windows registry, macOS `scutil`, then probes common local proxy ports. Falls back to a direct connection.
-- **Runtime management** — query quota and hardware eligibility, allocate CPU/GPU/TPU runtimes (standard or high-RAM), list and release them.
-- **Code execution** — run inline code, a local `.py` file, or piped stdin on the runtime's Jupyter kernel.
-- **File transfer** — upload/download files via base64 over the kernel (works without any extra Colab extensions).
-- **MCP server** — seven tools over stdio for Claude Code, Gemini CLI, Cursor, WorkBuddy and other MCP clients.
-- **Python API** — a single `ColabClient` facade for programmatic use.
-- **Cross-platform** — Windows, macOS, Linux; Python 3.10+.
+- **Browser OAuth sign-in** with the public Google Cloud SDK client (PKCE), automatic token refresh — no GCP project needed.
+- **Automatic proxy discovery** — env vars, Windows registry, macOS `scutil`, 12 common local proxy ports, then direct; each probed before use.
+- **Runtime management** — quota/eligibility, allocate CPU/GPU/TPU (standard or high-RAM), list, release.
+- **Session telemetry** — uptime, idle time, last command time, command count, total/average/max execution time, status breakdown. Persisted across restarts.
+- **Code execution** — inline string, local `.py` file, piped stdin, with history recording.
+- **Jupyter sessions** — list/create/delete kernel sessions on the runtime.
+- **File operations** — upload, download, `ls`, `cat`, `edit`, `rm` via base64 over the kernel.
+- **Shell & packages** — run shell commands and `pip install` packages on the runtime.
+- **Drive mount** — mount Google Drive into the runtime.
+- **History export** — JSONL, plain text, Markdown (with stats table) or Jupyter `.ipynb`.
+- **MCP server** — 25 tools over stdio for Claude Code, Gemini CLI, Cursor, WorkBuddy and others.
+- **Python API** — one `ColabClient` facade for everything.
 
 ## Installation
 
@@ -30,81 +34,137 @@ pip install colabclient
 From source:
 
 ```bash
-git clone https://github.com/<your-account>/colabclient.git
+git clone https://github.com/alone8199/colabclient.git
 cd colabclient
 pip install -e .
 ```
 
-Requirements: Python 3.10+, and network access to `*.google.com` / `*.googleapis.com` (directly or via a proxy).
+Python 3.10+; network access to `*.google.com` / `*.googleapis.com` (direct or via proxy).
 
 ## Quick start
 
 ```bash
-# 1. Sign in (opens your browser)
-colabclient auth
-
-# 2. Check your free-tier hardware and compute balance
-colabclient quota
-
-# 3. Allocate a T4 GPU runtime
-colabclient assign --gpu T4
-
-# 4. Run code
+colabclient auth                                   # sign in (browser)
+colabclient quota                                  # check hardware & balance
+colabclient assign --gpu T4                        # allocate a T4 GPU
 colabclient exec "import torch; print(torch.cuda.get_device_name(0))"
-
-# 5. Release when done
-colabclient release
+colabclient status                                 # uptime / idle / last command
+colabclient release                                # free the runtime
 ```
 
-Example output:
+Example:
 
 ```
-$ colabclient quota
-{
-  "currentBalance": 0,
-  "consumptionRateHourly": 1.32,
-  "eligibleGpus": ["T4"],
-  "ineligibleGpus": ["H100", "G4", "A100", "L4"],
-  "eligibleTpus": ["V5E1"],
-  "freeCcuQuotaInfo": {"remainingTokens": 5890}
-}
-
-$ colabclient exec "import torch; print(torch.cuda.get_device_name(0))"
-Tesla T4
+$ colabclient status
+Active:      True
+Endpoint:    gpu-t4-s-usw1b0-1o5dp8ori4fyb
+Accelerator: T4
+Uptime:      31s
+Idle:        3s
+Last cmd:    3s (2026-12-05T06:44:20+00:00)
+Commands:    2
+Exec time:   2.34s
 ```
 
 ## CLI reference
 
-All commands accept these global options:
+Global options (before the subcommand):
 
 | Option | Description |
 |---|---|
-| `--proxy URL` | Explicit proxy URL. If omitted, one is auto-detected. |
-| `--home PATH` | Config directory (default: platform config dir). |
-| `-v, --verbose` | Diagnostics to stderr. |
+| `--proxy URL` | Explicit proxy URL; otherwise auto-detected |
+| `--home PATH` | Config directory |
+| `--session NAME` | Session name for history/stats |
+| `-v, --verbose` | Diagnostics to stderr |
+
+### Account & info
 
 | Command | Description |
 |---|---|
-| `auth` | Browser OAuth sign-in. Re-run to refresh credentials. |
-| `logout` | Delete stored token and runtime state. |
-| `proxy` | Print the auto-detected proxy (or `(direct)`). |
-| `quota` | Compute balance, consumption rate and hardware eligibility. |
-| `assignments` | List active runtime assignments. |
-| `assign --gpu T4 [--high-mem]` | Allocate a GPU runtime. `--gpu NONE` for CPU. |
-| `assign --tpu V5E1` | Allocate a TPU runtime. |
-| `release` | Release the active runtime. |
-| `exec "code"` | Execute Python code. |
-| `exec -f script.py` | Execute a local Python file. |
-| `exec` (stdin) | Read code from stdin. |
-| `upload LOCAL [REMOTE]` | Upload a file (default `/content/<filename>`). |
-| `download REMOTE LOCAL` | Download a file from the runtime. |
-| `mcp` | Run the MCP server over stdio. |
-| `mcp --tools` | List MCP tools. |
+| `auth` | Browser OAuth sign-in |
+| `logout` | Clear credentials and runtime state |
+| `proxy` | Print detected proxy |
+| `version` | Print version |
+| `quota` | Compute balance and hardware eligibility |
+| `usage` | Usage summary incl. free CCU quota |
+
+### Runtime lifecycle
+
+| Command | Description |
+|---|---|
+| `assign --gpu T4 [--high-mem]` | Allocate a GPU runtime (`--gpu NONE` for CPU) |
+| `assign --tpu V5E1` | Allocate a TPU runtime |
+| `new` | Alias of `assign` |
+| `sessions` | List active assignments |
+| `status` | Full status with timing statistics |
+| `info` | Runtime Python/platform/GPU info |
+| `url` | Colab browser URL for the runtime |
+| `release` / `stop` | Release the active runtime |
+| `restart-kernel` | Restart the kernel |
+
+### Jupyter sessions
+
+| Command | Description |
+|---|---|
+| `jupyter-sessions` | List sessions on the runtime |
+| `jupyter-new [NAME]` | Create a named session |
+| `jupyter-delete ID` | Delete a session |
+
+### Execution
+
+| Command | Description |
+|---|---|
+| `exec "code"` | Execute Python inline |
+| `exec -f script.py` | Execute a local file |
+| `exec` (stdin) | Read code from stdin |
+| `repl` | Piped REPL (reads stdin) |
+
+### Files & shell
+
+| Command | Description |
+|---|---|
+| `upload LOCAL [REMOTE]` | Upload (default `/content/<name>`) |
+| `download REMOTE LOCAL` | Download from runtime |
+| `ls [PATH]` | List directory (default `/content`) |
+| `cat PATH` | Print file contents |
+| `edit PATH [CONTENT]` | Write file (stdin if omitted) |
+| `rm PATH [-r]` | Remove file/directory |
+| `shell COMMAND...` | Run a shell command |
+| `install PKG...` | pip install packages |
+| `drivemount` | Mount Google Drive |
+
+### History
+
+| Command | Description |
+|---|---|
+| `stats` | Full statistics JSON |
+| `history [-n N] [--json]` | Recent events |
+| `log [FILE] [-f FORMAT]` | Export log (`jsonl`/`txt`/`md`/`ipynb`) |
+| `sessions-history` | List all recorded session IDs |
+
+## Session telemetry
+
+Every command, file transfer and runtime lifecycle event is appended to `<config>/history/<session>.jsonl`. Statistics are derived from this stream:
+
+| Field | Meaning |
+|---|---|
+| `uptime` / `uptime_seconds` | Time since the runtime was allocated |
+| `idle` / `idle_seconds` | Time since the last command finished |
+| `last_command_at` | ISO timestamp of the most recent command |
+| `last_command_ago` | Human-readable time since that command |
+| `last_command` | Source of the most recent command |
+| `command_count` | Total commands executed |
+| `total_execution_seconds` | Sum of all command durations |
+| `avg_command_seconds` / `max_command_seconds` | Per-command timing |
+| `command_statuses` | Count by status (`ok`, `error`, …) |
+| `uploads` / `downloads` | File transfer counts |
+
+State persists across process restarts. Use `--session NAME` to separate independent experiment logs.
 
 ## Python API
 
 ```python
-from colabclient import ColabClient
+from colabclient import ColabClient, Config
 
 c = ColabClient()                 # auto proxy + stored OAuth token
 print(c.quota())
@@ -112,24 +172,22 @@ print(c.quota())
 c.assign("T4", "GPU")
 print(c.execute_text("import torch; print(torch.cuda.get_device_name(0))"))
 
+print(c.stats()["uptime_human"])  # e.g. "31s"
+print(c.status()["idle"])
+
 c.upload("dataset.csv", "/content/dataset.csv")
-print(c.execute_text("import pandas as pd; print(pd.read_csv('/content/dataset.csv').shape)"))
+print(c.ls("/content"))
+c.shell("ls -la /content")
+c.install(["pandas"])
 c.download("/content/result.csv", "result.csv")
 
+c.log("session.ipynb", "ipynb")
 c.release()
 ```
 
-Explicit proxy and custom config location:
-
-```python
-from colabclient import ColabClient, Config
-
-c = ColabClient(Config("/path/to/config"), proxy="http://127.0.0.1:7890")
-```
+Explicit proxy: `ColabClient(Config("/custom/home"), proxy="http://127.0.0.1:7890")`.
 
 ## MCP integration
-
-Add to your MCP client config (Claude Code, Cursor, WorkBuddy, etc.):
 
 ```json
 {
@@ -143,113 +201,69 @@ Add to your MCP client config (Claude Code, Cursor, WorkBuddy, etc.):
 }
 ```
 
-If you need an explicit proxy:
+With proxy: `"args": ["--proxy", "http://127.0.0.1:7890", "mcp"]`.
 
-```json
-{
-  "mcpServers": {
-    "colab": {
-      "type": "stdio",
-      "command": "colabclient",
-      "args": ["--proxy", "http://127.0.0.1:7890", "mcp"]
-    }
-  }
-}
-```
+25 tools:
 
-Available tools:
-
-| Tool | Description |
+| Group | Tools |
 |---|---|
-| `colab_quota` | Balance, consumption rate, hardware eligibility |
-| `colab_assignments` | Active runtimes |
-| `colab_assign` | Allocate a runtime (`accelerator`, `variant`, `high_mem`) |
-| `colab_exec` | Execute Python (`code`) |
-| `colab_release` | Release active runtime |
-| `colab_upload` | Upload a local file (`local_path`, `remote_path`) |
-| `colab_download` | Download a runtime file (`remote_path`, `local_path`) |
+| Account | `colab_quota`, `colab_usage`, `colab_status`, `colab_stats` |
+| Runtime | `colab_assignments`, `colab_assign`, `colab_release`, `colab_info`, `colab_url` |
+| Execution | `colab_exec`, `colab_restart_kernel`, `colab_jupyter_sessions`, `colab_jupyter_new`, `colab_jupyter_delete` |
+| Files | `colab_ls`, `colab_cat`, `colab_edit`, `colab_rm`, `colab_upload`, `colab_download` |
+| System | `colab_shell`, `colab_install`, `colab_drivemount` |
+| History | `colab_history`, `colab_log` |
 
-Then ask your agent: *"Allocate a T4 in Colab and train this model"* — it will call the tools directly.
+Then ask your agent: *"How long has my Colab runtime been idle, and what was the last command I ran?"* or *"Allocate a T4 and train this model."*
 
 ## Automatic proxy discovery
 
-On startup, `colabclient` tries, in order:
+Order: `HTTPS_PROXY`/`https_proxy`/`HTTP_PROXY`/`http_proxy`/`ALL_PROXY` → Windows registry → macOS `scutil` → common ports (7890, 10809, 1080, 8080, 8888, 1087, 33210, 20171, 7897, 7891, 2080, 2087) → direct. Each candidate is probed against `https://accounts.google.com`; first HTTP response wins. Override with `--proxy`.
 
-1. `HTTPS_PROXY` / `https_proxy` / `HTTP_PROXY` / `http_proxy` / `ALL_PROXY`
-2. Windows registry (`HKCU\...\Internet Settings\ProxyServer`)
-3. macOS `scutil --proxy`
-4. Common local proxy ports: 7890, 10809, 1080, 8080, 8888, 1087, 33210, 20171, 7897, 7891, 2080, 2087
-5. Direct connection
-
-Each candidate is probed against `https://accounts.google.com/`. The first one that returns any HTTP response wins. Override with `--proxy`.
-
-## Configuration and storage
+## Configuration & storage
 
 | File | Location | Contents |
 |---|---|---|
-| `token.json` | platform config dir | OAuth access/refresh token (mode 0600 recommended) |
-| `runtime.json` | platform config dir | Active runtime endpoint and proxy token |
+| `token.json` | platform config dir | OAuth tokens |
+| `runtime.json` | platform config dir | Active runtime endpoint/proxy token |
+| `history/<session>.jsonl` | platform config dir | Append-only event log |
 
-Default config dir:
+Defaults: Windows `%APPDATA%\colabclient`, macOS `~/Library/Application Support/colabclient`, Linux `~/.config/colabclient`. Override with `COLABCLIENT_HOME` or `--home`.
 
-| OS | Path |
-|---|---|
-| Windows | `%APPDATA%\colabclient` |
-| macOS | `~/Library/Application Support/colabclient` |
-| Linux | `~/.config/colabclient` |
-
-Override with `COLABCLIENT_HOME` or `--home`.
-
-Keep these files private. They grant access to your Google account's Colab quota.
+Keep these files private — they grant access to your Colab quota.
 
 ## Hardware eligibility
 
-Availability depends on your Colab tier and current capacity:
-
-- Free tier typically offers **T4 GPU** and **V5E1 TPU**.
-- **A100, H100, L4, G4, V6E1** require Colab Pro / Pro+ or pay-as-you-go credits.
-- Run `colabclient quota` for the authoritative list for your account.
-
-Compute is billed to your Colab account's CCU balance, the same as interactive sessions. Always call `release` when finished.
+Free accounts typically get **T4 GPU** and **V5E1 TPU**. **A100, H100, L4, G4, V6E1** need Colab Pro/Pro+ or pay-as-you-go. Run `colabclient quota` for your account's authoritative list. Compute is billed to your Colab CCU balance — always `release` when done.
 
 ## Troubleshooting
 
-**`Not authorized. Run colabclient auth first.`**
-Run `colabclient auth` and complete the browser flow.
-
-**`HTTP 403` or connection timeouts**
-Check network access to Google. Use `colabclient proxy` to see what was detected. If auto-detection picks a dead proxy, pass `--proxy` explicitly. In Git Bash on Windows, POSIX paths such as `/content/x.txt` are handled automatically.
-
-**`No active runtime. Allocate one with assign first.`**
-Run `colabclient assign --gpu T4`, or check `colabclient assignments`.
-
-**Token expired**
-Tokens refresh automatically using the stored refresh token. If refresh fails, `colabclient auth` re-runs the browser flow.
-
-**Runtime disappeared mid-session**
-Colab runtimes have idle timeouts. Re-allocate and re-upload your data. Long jobs should checkpoint to `/content` and download results before release.
-
-**`jupyter-kernel-client` import errors**
-Use Python 3.10+ and reinstall dependencies: `pip install -U colabclient`.
+- **`Not authorized. Run colabclient auth first.`** → run `colabclient auth`.
+- **Connection timeouts** → `colabclient proxy` shows detection; pass `--proxy` explicitly if it picks a dead proxy.
+- **`No active runtime`** → run `colabclient assign --gpu T4`.
+- **`ls /content` fails with "not found"** → fixed in 1.1; upgrade if you see this.
+- **Token expired** → refreshes automatically; re-run `auth` if refresh fails.
+- **Runtime idle timeout** → Colab reclaims idle VMs; re-allocate and re-upload. Checkpoint long jobs to `/content`.
 
 ## Security notes
 
-- The OAuth client ID/secret embedded in this project are the **public** Google Cloud SDK credentials also shipped in `google-colab-cli`. They are not a secret and cannot access your account without your interactive consent.
-- Tokens are stored locally in plaintext JSON. Protect the config directory with filesystem permissions.
-- `colabclient` sends code to Google's Colab servers for execution. Do not process sensitive data you would not normally upload to Colab.
+- The embedded OAuth client ID/secret are the public Google Cloud SDK credentials also shipped in `google-colab-cli`; they are not secrets and cannot access your account without interactive consent.
+- Tokens are stored locally in plaintext JSON — protect the config directory.
+- Code is sent to Google's Colab servers for execution. Do not process data you would not normally upload to Colab.
 
 ## Project layout
 
 ```
 src/colabclient/
-├── __init__.py     package entry, exports ColabClient / Config
-├── config.py       paths, OAuth client config, proxy discovery
-├── auth.py         OAuth login and token refresh
-├── tunnel.py       Colab tunnel API HTTP client
-├── runtime.py      kernel execution, file upload/download
-├── client.py       high-level facade
-├── cli.py          command-line interface
-└── mcp_server.py   MCP stdio server
+├── __init__.py       exports / version
+├── config.py         paths, OAuth config, proxy discovery
+├── auth.py           OAuth login and refresh
+├── tunnel.py         Colab tunnel API
+├── history.py        JSONL event log and statistics
+├── runtime.py        kernel execution, sessions, files, shell, Drive
+├── client.py         unified facade
+├── cli.py            33 subcommands
+└── mcp_server.py     25 MCP tools
 ```
 
 ## License

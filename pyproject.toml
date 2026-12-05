@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "colabclient"
-version = "1.0.0"
+version = "1.1.0"
 description = "Headless Google Colab client: OAuth, GPU/TPU runtime management, code execution, file transfer and MCP server (no GCP project required)"
 readme = "README.md"
 requires-python = ">=3.10"
