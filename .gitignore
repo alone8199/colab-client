@@ -1,0 +1,30 @@
+# Byte-compiled / optimized
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local credentials and runtime state
+token.json
+runtime.json
+settings.json
+.cchome/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
